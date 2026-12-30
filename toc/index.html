@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arithmetic Expression Validator · PDA</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mark" aria-hidden="true">{[ ]}</div>
+      <div>
+        <h1>Arithmetic Expression Validator</h1>
+        <p>Watch a pushdown automaton (PDA) check each part of your expression.</p>
+      </div>
+    </header>
+
+    <section class="entry">
+      <form id="form">
+        <label for="expression">Expression</label>
+        <div class="line">
+          <input id="expression" value="{[2+(3*4)]-5}^2" spellcheck="false" autocomplete="off"
+                 placeholder="Enter an expression" aria-describedby="scope">
+          <button class="primary" id="start">Run PDA</button>
+        </div>
+      </form>
+      <div class="examples">
+        <span>Try</span>
+        <button>{[2+(3*4)]-5}^2</button>
+        <button>-3.5 × [x + 2] ÷ 4</button>
+        <button>&lt;8%3&gt; + √(9)</button>
+        <button>{[a+b)}</button>
+        <button>a++b</button>
+        <label><input type="checkbox" id="implicit"> Allow 2x and 2(a+b)</label>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="live">
+        <div class="heading"><h2>Expression walkthrough</h2><span id="badge"></span></div>
+        <div id="tokens" aria-label="Expression tokens"></div>
+        <div class="controls">
+          <button id="back">Back</button>
+          <button id="next">Next step</button>
+          <button id="end">Show result</button>
+          <button id="reset">Reset</button>
+        </div>
+        <div class="note" role="status">
+          <strong id="action"></strong>
+          <p id="reason"></p>
+        </div>
+        <div class="heading"><h3>Bracket stack</h3><span id="depth"></span></div>
+        <div id="stack" aria-label="Stack with the most recent opening bracket first"></div>
+      </section>
+
+      <section class="visual">
+        <div class="heading"><h2>PDA state diagram</h2><span id="counter"></span></div>
+        <svg viewBox="0 0 460 272" role="img" aria-labelledby="diagramTitle diagramDescription">
+          <title id="diagramTitle">Pushdown automaton for arithmetic syntax</title>
+          <desc id="diagramDescription">Read a value to move from q0 to q1. A binary operator returns to q0.
+            Opening brackets push, matching closing brackets pop. The end marker with just Z0 in q1 leads to acceptance.</desc>
+          <defs>
+            <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 0L10 5L0 10Z" fill="#8292aa"/>
+            </marker>
+            <marker id="hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 0L10 5L0 10Z" fill="#2257d5"/>
+            </marker>
+          </defs>
+          <g id="begin" class="edge"><path d="M9 113H72"/><text x="32" y="102">Start</text></g>
+          <g id="push" class="edge">
+            <path d="M88 85C38 24 174 24 124 85"/>
+            <text x="106" y="16">Open → push</text><text x="106" y="33">Sign or √ → stay</text>
+          </g>
+          <g id="read" class="edge">
+            <path d="M135 95Q212 48 289 95"/><text x="212" y="59">Value</text>
+          </g>
+          <g id="binary" class="edge">
+            <path d="M289 132Q212 180 135 132"/><text x="212" y="174">Binary operator</text>
+          </g>
+          <g id="pop" class="edge">
+            <path d="M300 85C250 24 386 24 336 85"/>
+            <text x="318" y="16">Match → pop</text><text x="318" y="33">Factorial → stay</text>
+          </g>
+          <g id="finish" class="edge"><path d="M318 147V201"/><text x="381" y="179">End, only Z₀</text></g>
+          <g id="q0" class="state"><circle cx="106" cy="113" r="33"/><text x="106" y="120">q₀</text></g>
+          <g id="q1" class="state"><circle cx="318" cy="113" r="33"/><text x="318" y="120">q₁</text></g>
+          <g id="qf" class="state"><circle cx="318" cy="234" r="32"/><circle cx="318" cy="234" r="26"/><text x="318" y="241">qꜰ</text></g>
+          <text x="388" y="239">Accept</text>
+          <text x="18" y="217" class="caption">CURRENT MOVE</text>
+          <text x="18" y="244" id="move"></text>
+        </svg>
+        <p id="meaning"></p>
+        <div class="key">
+          <p><b>q₀</b> Start a value with a number, a variable, a sign, a root or an opening bracket.</p>
+          <p><b>q₁</b> A value is complete. An operator, factorial, matching closing bracket or the end can follow.</p>
+          <p><b>qꜰ</b> Accept at the end if the expression is complete and only the bottom marker Z₀ remains.</p>
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <div class="heading"><h2>Step-by-step trace</h2><span>Stack top on the right</span></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Step</th><th>Read</th><th>State</th><th>Action</th><th>Stack after</th><th>Explanation</th></tr></thead>
+          <tbody id="trace"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="scope">
+      <details>
+        <summary>Supported expressions and bracket rules</summary>
+        <p>Use <code>() [] {} &lt;&gt; ⟨⟩</code> in any nesting order. Angle brackets group terms. The last bracket opened must close first. The stack stores each opener until its partner appears.</p>
+        <p>Use whole numbers, decimals, scientific notation such as <code>1.5e-3</code>, or names such as <code>x</code> and <code>total_2</code>. Operators include <code>+ - * / × ÷ · % ^ **</code>. The percent sign means remainder. Use <code>√</code> for a square root and <code>!</code> for factorial.</p>
+        <p>A leading sign is allowed at the start or inside a group. A minus can also follow an operator, as in <code>3*-2</code>. Write <code>a+(+b)</code> for an explicit positive sign after addition.</p>
+        <p>Enable implicit multiplication to insert a visible × in <code>2x</code>, <code>3[a+b]</code> or <code>(a+b)(c-d)</code>. Letters together form one variable. With the option on, <code>f(x)</code> means multiplication. Use <code>√(x)</code> for a root.</p>
+        <p>The validator checks syntax only. For example, <code>5/0</code> has valid syntax even though division by zero is undefined. Comparisons, equations and function calls are outside this grammar.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
